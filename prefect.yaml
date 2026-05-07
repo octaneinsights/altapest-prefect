@@ -1,27 +1,46 @@
+prefect-version: 3.6.26
+
 deployments:
   - name: fieldroutes-nightly-etl
     flow_name: FieldRoutes_Nightly_ETL_Snowflake
     entrypoint: flows/deploy_flows_snowflake.py:run_nightly_fieldroutes_etl
     schedule:
-      cron: "0 3 * * *"            
+      cron: "0 3 * * *"
       timezone: "America/Los_Angeles"
     description: "Nightly ETL from FieldRoutes API to RAW_DB.FIELDROUTES"
     tags: ["fieldroutes", "nightly", "etl"]
     work_pool:
       name: default-work-pool
-    parameters: {} 
+      job_variables:
+        pip_packages: &runtime_pip_packages
+          - prefect==3.6.26
+          - prefect-github==0.4.2
+          - prefect-snowflake==0.28.7
+          - snowflake-connector-python
+          - snowflake-sqlalchemy
+          - requests
+          - pandas
+          - pyarrow
+          - pytz
+          - orjson
+          - tenacity
+    parameters: {}
     pull:
       - prefect.deployments.steps.git_clone:
           id: clone_repo
           repository: https://github.com/alta-evanunick/altapest-prefect.git
           branch: main
           credentials: "{{ prefect.blocks.github-credentials.github-evanunick }}"
+      # Do not install or downgrade Prefect here. Pull steps run inside an already
+      # started Prefect process; changing Prefect at this point can mix loaded
+      # modules across versions. Runtime packages are pinned in job_variables above.
       - prefect.deployments.steps.run_shell_script:
-          id: install_requirements
+          id: verify_prefect_runtime
           script: |
-            pip install prefect prefect-snowflake snowflake-connector-python snowflake-sqlalchemy requests pandas pyarrow pytz orjson tenacity
-            python -c "from prefect_snowflake import SnowflakeConnector; import pytz; print('Snowflake connector and pytz available')"
-  
+            python -m pip show prefect
+            python -c "import prefect, prefect.results, prefect.task_engine; assert prefect.__version__ == '3.6.26', prefect.__version__; print('prefect version:', prefect.__version__); print('prefect.__file__:', prefect.__file__); print('results.py:', prefect.results.__file__); print('task_engine import: ok')"
+            python -c "import prefect_snowflake, snowflake.connector, requests, pandas, pyarrow, pytz, orjson, tenacity; print('runtime dependencies available')"
+
   - name: fieldroutes-cdc-etl
     flow_name: FieldRoutes_CDC_ETL_Snowflake
     entrypoint: flows/deploy_flows_snowflake.py:run_cdc_fieldroutes_etl
@@ -32,17 +51,23 @@ deployments:
     tags: ["fieldroutes", "cdc", "etl"]
     work_pool:
       name: default-work-pool
+      job_variables:
+        pip_packages: *runtime_pip_packages
     parameters: {}
     pull:
       - prefect.deployments.steps.git_clone:
           repository: https://github.com/alta-evanunick/altapest-prefect.git
           branch: main
           credentials: "{{ prefect.blocks.github-credentials.github-evanunick }}"
+      # Do not install or downgrade Prefect here. Pull steps run inside an already
+      # started Prefect process; changing Prefect at this point can mix loaded
+      # modules across versions. Runtime packages are pinned in job_variables above.
       - prefect.deployments.steps.run_shell_script:
-          id: install_requirements
+          id: verify_prefect_runtime
           script: |
-            pip install prefect prefect-snowflake snowflake-connector-python snowflake-sqlalchemy requests pandas pyarrow pytz orjson tenacity
-            python -c "import prefect, prefect_snowflake, snowflake.connector, requests, pandas, pyarrow, tenacity; print('All dependencies loaded')"
+            python -m pip show prefect
+            python -c "import prefect, prefect.results, prefect.task_engine; assert prefect.__version__ == '3.6.26', prefect.__version__; print('prefect version:', prefect.__version__); print('prefect.__file__:', prefect.__file__); print('results.py:', prefect.results.__file__); print('task_engine import: ok')"
+            python -c "import prefect_snowflake, snowflake.connector, requests, pandas, pyarrow, pytz, orjson, tenacity; print('runtime dependencies available')"
 
   - name: raw-to-staging-transform-complete
     flow_name: transform-raw-to-staging-complete
@@ -54,6 +79,8 @@ deployments:
     tags: ["staging", "transformation", "snowflake"]
     work_pool:
       name: default-work-pool
+      job_variables:
+        pip_packages: *runtime_pip_packages
     parameters:
       incremental: true
       run_quality_checks: true
@@ -62,8 +89,12 @@ deployments:
           repository: https://github.com/alta-evanunick/altapest-prefect.git
           branch: main
           credentials: "{{ prefect.blocks.github-credentials.github-evanunick }}"
+      # Do not install or downgrade Prefect here. Pull steps run inside an already
+      # started Prefect process; changing Prefect at this point can mix loaded
+      # modules across versions. Runtime packages are pinned in job_variables above.
       - prefect.deployments.steps.run_shell_script:
-          id: install_requirements
+          id: verify_prefect_runtime
           script: |
-            pip install prefect prefect-snowflake snowflake-connector-python snowflake-sqlalchemy pandas pyarrow
-            python -c "from prefect_snowflake import SnowflakeConnector; print('Snowflake connector available')"
+            python -m pip show prefect
+            python -c "import prefect, prefect.results, prefect.task_engine; assert prefect.__version__ == '3.6.26', prefect.__version__; print('prefect version:', prefect.__version__); print('prefect.__file__:', prefect.__file__); print('results.py:', prefect.results.__file__); print('task_engine import: ok')"
+            python -c "import prefect_snowflake, snowflake.connector, requests, pandas, pyarrow, pytz, orjson, tenacity; print('runtime dependencies available')"

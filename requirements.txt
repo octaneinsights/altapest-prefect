@@ -1,6 +1,10 @@
 # Core orchestration & blocks
-prefect
-prefect-snowflake
+# Prefect packages pinned to exact versions so the worker can't end up with a
+# partial in-place upgrade that mixes files across releases.
+# Keep Prefect below 3.7 until the worker image/runtime catches up cleanly.
+prefect==3.6.26
+prefect-github==0.4.2
+prefect-snowflake==0.28.7
 
 # Snowflake connectivity
 snowflake-connector-python
