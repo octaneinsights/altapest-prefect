@@ -67,3 +67,45 @@ deployments:
           script: |
             pip install prefect prefect-snowflake snowflake-connector-python snowflake-sqlalchemy pandas pyarrow
             python -c "from prefect_snowflake import SnowflakeConnector; print('Snowflake connector available')"
+
+  - name: fieldroutes-nightly-etl-prefect3-canary
+    flow_name: FieldRoutes_Nightly_ETL_Snowflake_Prefect3_Canary
+    entrypoint: flows/deploy_flows_snowflake_prefect3_canary.py:run_nightly_fieldroutes_etl
+    schedule: null
+    description: "Manual Prefect 3 canary for nightly FieldRoutes ETL with task decorators removed"
+    tags: ["fieldroutes", "nightly", "etl", "prefect3-canary"]
+    work_pool:
+      name: default-work-pool
+    parameters: {}
+    pull:
+      - prefect.deployments.steps.git_clone:
+          id: clone_repo
+          repository: https://github.com/octaneinsights/altapest-prefect.git
+          branch: feat/fieldroutes-prefect3-canary
+          credentials: "{{ prefect.blocks.github-credentials.github-evanunick }}"
+      - prefect.deployments.steps.run_shell_script:
+          id: install_requirements
+          script: |
+            pip install -r requirements.txt
+            python -c "import prefect; print('Prefect runtime:', prefect.__version__, prefect.__file__)"
+
+  - name: fieldroutes-cdc-etl-prefect3-canary
+    flow_name: FieldRoutes_CDC_ETL_Snowflake_Prefect3_Canary
+    entrypoint: flows/deploy_flows_snowflake_prefect3_canary.py:run_cdc_fieldroutes_etl
+    schedule: null
+    description: "Manual Prefect 3 canary for CDC FieldRoutes ETL with task decorators removed"
+    tags: ["fieldroutes", "cdc", "etl", "prefect3-canary"]
+    work_pool:
+      name: default-work-pool
+    parameters: {}
+    pull:
+      - prefect.deployments.steps.git_clone:
+          id: clone_repo
+          repository: https://github.com/octaneinsights/altapest-prefect.git
+          branch: feat/fieldroutes-prefect3-canary
+          credentials: "{{ prefect.blocks.github-credentials.github-evanunick }}"
+      - prefect.deployments.steps.run_shell_script:
+          id: install_requirements
+          script: |
+            pip install -r requirements.txt
+            python -c "import prefect; print('Prefect runtime:', prefect.__version__, prefect.__file__)"
